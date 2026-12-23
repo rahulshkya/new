@@ -1,0 +1,28 @@
+# Backend MySQL se host=localhost, user=root, database=task_management_db par connect karta hai (hardcoded),
+# isliye backend db service ka network share karta hai. Port mapping db service par hai.
+# MYSQL_ROOT_PASSWORD wahi rakho jo backend/app/main.py me hardcoded hai (.env me bharo).
+# Frontend is repo me git submodule hai (khali), isliye sirf backend dockerised hai.
+services:
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: task_management_db
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env - same as in backend code}
+    ports:
+      - "8000:8000"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: .
+    network_mode: "service:db"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  mysql-data:
